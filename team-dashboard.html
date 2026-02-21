@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team Dashboard - CODM Champions League</title>
+  <link rel="shortcut icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=Work+Sans:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body id="top">
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <div id="announcement-bar"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- HEADER -->
+  <header class="header active" data-header>
+    <div class="container">
+      <a href="index.html" class="logo">
+        <img src="./assets/images/logo.svg" width="110" height="53" alt="GG Champions League" style="height: 100px;">
+      </a>
+      <nav class="navbar" data-navbar>
+        <ul class="navbar-list">
+          <li class="navbar-item"><a href="index.html" class="navbar-link" data-nav-link>Home</a></li>
+          <li class="navbar-item"><a href="Group_Stage.html" class="navbar-link" data-nav-link>Groups</a></li>
+          <li class="navbar-item"><a href="Player_Ranking.html" class="navbar-link" data-nav-link>Rankings</a></li>
+          <li class="navbar-item"><a href="Higher_Lower_Bracket.html" class="navbar-link" data-nav-link>Brackets</a></li>
+          <li class="navbar-item"><a href="Match_Details.html" class="navbar-link" data-nav-link>Matches</a></li>
+          <li class="navbar-item" id="auth-nav-item"><a href="Signin.html" class="navbar-link" data-nav-link>Login</a></li>
+        </ul>
+      </nav>
+      <button class="nav-toggle-btn" aria-label="toggle menu" aria-expanded="false" data-nav-toggler>
+        <span class="line line-1"></span>
+        <span class="line line-2"></span>
+        <span class="line line-3"></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content" class="dashboard-page">
+    <div class="dashboard-container">
+
+      <!-- Team Header -->
+      <div class="dashboard-header" id="team-header">
+        <img class="team-logo" id="team-logo" src="./assets/images/logo.svg" alt="Team Logo">
+        <div>
+          <h1 id="team-name">Loading...</h1>
+          <p id="team-group" style="color: var(--text-purple); font-size: 1.4rem;"></p>
+        </div>
+        <button class="btn-admin" id="signout-btn" style="margin-left:auto;">Sign Out</button>
+      </div>
+
+      <!-- Team Stats -->
+      <div class="dashboard-card">
+        <h2>Team Overview</h2>
+        <div class="admin-stats-grid">
+          <div class="admin-stat-card" id="stat-wins"><h3>0</h3><p>Wins</p></div>
+          <div class="admin-stat-card" id="stat-losses"><h3>0</h3><p>Losses</p></div>
+          <div class="admin-stat-card" id="stat-draws"><h3>0</h3><p>Draws</p></div>
+          <div class="admin-stat-card" id="stat-points"><h3>0</h3><p>Points</p></div>
+        </div>
+      </div>
+
+      <!-- Players List -->
+      <div class="dashboard-card">
+        <h2>Your Players</h2>
+        <div class="admin-table-wrap">
+          <table id="players-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Kills</th>
+                <th>Assists</th>
+                <th>Bomb P/D</th>
+                <th>Points</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Upcoming Matches -->
+      <div class="dashboard-card">
+        <h2>Your Matches</h2>
+        <div id="team-matches">
+          <p>Loading...</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- BACK TO TOP -->
+  <a href="#top" class="back-top-btn" aria-label="back to top" data-back-top-btn>
+    <ion-icon name="arrow-up-outline" aria-hidden="true"></ion-icon>
+  </a>
+
+  <div class="cursor" data-cursor></div>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./assets/js/supabase-client.js"></script>
+  <script src="./assets/js/realtime.js"></script>
+
+  <!-- Dashboard Logic -->
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Auth guard
+      const session = await getSession();
+      if (!session) {
+        window.location.href = 'Signin.html';
+        return;
+      }
+
+      const profile = await getProfile();
+      if (!profile || !profile.team_id) {
+        showToast('No team linked to your account', 'warning');
+        return;
+      }
+
+      // Sign out
+      document.getElementById('signout-btn')?.addEventListener('click', async () => {
+        await signOut();
+        window.location.href = 'index.html';
+      });
+
+      // Update nav auth state
+      updateNavAuth();
+
+      // Load team data
+      await loadTeamData(profile.team_id);
+
+      // Realtime updates
+      subscribeToTeams((payload) => {
+        if (payload.new?.id === profile.team_id) loadTeamData(profile.team_id);
+      });
+      subscribeToPlayers((payload) => {
+        if (payload.new?.team_id === profile.team_id || payload.old?.team_id === profile.team_id) {
+          loadTeamData(profile.team_id);
+        }
+      });
+      subscribeToMatches(() => loadTeamData(profile.team_id));
+    });
+
+    async function loadTeamData(teamId) {
+      try {
+        // Fetch team
+        const { data: team } = await supabase.from('teams').select('*').eq('id', teamId).single();
+        if (!team) return;
+
+        document.getElementById('team-name').textContent = team.name;
+        document.getElementById('team-group').textContent = team.group_name ? `Group ${team.group_name}` : '';
+
+        if (team.logo_url) {
+          document.getElementById('team-logo').src = team.logo_url;
+        }
+
+        // Stats
+        const setStatVal = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.querySelector('h3').textContent = val;
+        };
+        setStatVal('stat-wins', team.wins || 0);
+        setStatVal('stat-losses', team.losses || 0);
+        setStatVal('stat-draws', team.draws || 0);
+        setStatVal('stat-points', team.points || 0);
+
+        // Players
+        const { data: players } = await supabase
+          .from('players')
+          .select('*')
+          .eq('team_id', teamId)
+          .order('role', { ascending: true });
+
+        const tbody = document.querySelector('#players-table tbody');
+        if (tbody && players) {
+          tbody.innerHTML = players.map(p => `
+            <tr>
+              <td>${p.name}</td>
+              <td>${p.role || 'Member'}</td>
+              <td>${p.kills || 0}</td>
+              <td>${p.assists || 0}</td>
+              <td>${p.bomb_plants_defuses || 0}</td>
+              <td>${p.total_points || 0}</td>
+            </tr>
+          `).join('');
+        }
+
+        // Matches
+        const { data: matches } = await supabase
+          .from('matches')
+          .select('*, team1:teams!matches_team1_id_fkey(name), team2:teams!matches_team2_id_fkey(name)')
+          .or(`team1_id.eq.${teamId},team2_id.eq.${teamId}`)
+          .order('created_at', { ascending: false });
+
+        const matchesContainer = document.getElementById('team-matches');
+        if (matchesContainer && matches) {
+          if (matches.length === 0) {
+            matchesContainer.innerHTML = '<p style="color: var(--text-gainsboro);">No matches scheduled yet.</p>';
+          } else {
+            matchesContainer.innerHTML = matches.map(m => `
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--bg-oxford-blue-alpha-90);border-radius:var(--radius-5);margin-bottom:8px;">
+                <span>${m.team1?.name || 'TBD'}</span>
+                <span style="color:var(--text-white);font-weight:700;">${m.team1_score} - ${m.team2_score}</span>
+                <span>${m.team2?.name || 'TBD'}</span>
+                <span class="match-status-badge status-${m.status}">${m.status}</span>
+              </div>
+            `).join('');
+          }
+        }
+
+      } catch (err) {
+        showToast('Error loading team data', 'error');
+      }
+    }
+  </script>
+
+  <!-- JS -->
+  <script src="./assets/js/script.js"></script>
+  <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team Registration - CODM Champions League</title>
+  <link rel="shortcut icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=Work+Sans:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <div id="announcement-bar"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="auth-page" id="main-content">
+    <div class="auth-container">
+      <a href="index.html" class="logo" style="text-align:center;margin-bottom:20px;">
+        <img src="./assets/images/logo.svg" width="150" height="73" alt="CODM Champions League" style="margin:0 auto;">
+      </a>
+      <h2>Team Leader Registration</h2>
+
+      <p id="register-error" style="color:#ff4444;text-align:center;font-size:1.3rem;min-height:20px;"></p>
+
+      <form id="register-form">
+        <div class="form-group">
+          <label for="reg-username">Display Name</label>
+          <input type="text" id="reg-username" required placeholder="Your in-game name">
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">Email</label>
+          <input type="email" id="reg-email" required placeholder="your@email.com">
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" required placeholder="Min 6 characters">
+          <div class="password-strength">
+            <div class="strength-bar"><div class="strength-fill" id="password-strength"></div></div>
+            <span class="strength-text" id="password-strength-text"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-confirm-password">Confirm Password</label>
+          <input type="password" id="reg-confirm-password" required placeholder="Re-enter password">
+        </div>
+
+        <div class="form-group">
+          <label for="reg-team-name">Team Name</label>
+          <input type="text" id="reg-team-name" required placeholder="Enter team name">
+        </div>
+
+        <div class="form-group">
+          <label for="team-logo-file">Team Logo</label>
+          <div class="logo-preview">
+            <input type="file" id="team-logo-file" accept="image/*">
+            <img id="logo-preview-img" src="" alt="Logo Preview" style="display:none;">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="player-count">Number of Players</label>
+          <select id="player-count" required>
+            <option value="">Select Player Count</option>
+            <option value="5">5 Players</option>
+            <option value="6">6 Players</option>
+            <option value="7">7 Players</option>
+          </select>
+        </div>
+
+        <div id="members-container" class="member-details"></div>
+
+        <button type="submit" class="btn-submit">Register</button>
+      </form>
+
+      <a href="Signin.html" class="auth-link">Already registered? Sign In</a>
+    </div>
+  </div>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./assets/js/supabase-client.js"></script>
+  <script src="./assets/js/auth.js"></script>
+
+  <!-- Ionicons -->
+  <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+</body>
+</html>
